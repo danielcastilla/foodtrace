@@ -23,7 +23,7 @@ async function init(){
  for(const s of (d.scope||'').split(/\s+/).filter(Boolean)){const li=document.createElement('li');li.textContent=({openid:'Identidad de usuario (openid)',email:'Correo electrónico (email)',profile:'Perfil (profile)',offline_access:'Acceso renovable (offline_access)'})[s]||s;$('scopes').append(li);}
  $('status').textContent='';$('consent').hidden=false;
 }
-$('login').onclick=async()=>{ $('login').disabled=true;try{const target=new URL('/oauth/consent',location.origin);target.searchParams.set('authorization_id',id);const {error}=await db.auth.signInWithOAuth({provider:'google',options:{redirectTo:target.href}});if(error)throw error;}catch{fail('No se pudo iniciar sesión. Inténtalo de nuevo.');$('login').disabled=false;}};
+$('login').onclick=async()=>{ $('login').disabled=true;try{const target=new URL('/oauth/consent.html',location.origin);target.searchParams.set('authorization_id',id);const {error}=await db.auth.signInWithOAuth({provider:'google',options:{redirectTo:target.href}});if(error)throw error;}catch{fail('No se pudo iniciar sesión. Inténtalo de nuevo.');$('login').disabled=false;}};
 async function decide(approve){$('approve').disabled=$('deny').disabled=true;$('error').textContent='';try{const result=approve?await db.auth.oauth.approveAuthorization(id):await db.auth.oauth.denyAuthorization(id);if(result.error||!result.data?.redirect_url)throw Error();redirect(result.data.redirect_url);}catch{fail('No se pudo completar la solicitud. Inténtalo de nuevo.');$('approve').disabled=$('deny').disabled=false;}}
 $('approve').onclick=()=>decide(true);$('deny').onclick=()=>decide(false);
 init().catch(()=>fail('No se pudo recuperar la solicitud. Reinicia la conexión desde ChatGPT.'));
