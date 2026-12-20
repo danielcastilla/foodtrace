@@ -195,8 +195,6 @@ En Vercel, importar el repositorio y publicar la raíz como sitio estático, sin
 
 El manifest define display standalone y scope /. El Service Worker utiliza la red para las navegaciones y muestra un aviso cuando no hay conexión. No hay persistencia offline de platos ni sincronización diferida.
 
-Incidencia conocida: el inicio de sesión con Google funciona desde ordenador, pero se ha observado un bloqueo durante OAuth desde Chrome en Android, tanto en navegador como en PWA. El inicio de sesión directo en Google funciona. Los logs de Supabase muestran redirecciones iniciales correctas sin callback posterior en los intentos examinados. La causa exacta sigue pendiente de diagnóstico.
-
 ## 10. Evolución propuesta
 
 - Importación estructurada de recomendaciones de ChatGPT.
@@ -204,7 +202,7 @@ Incidencia conocida: el inicio de sesión con Google funciona desde ordenador, p
 - Exportación CSV/JSON y análisis de tendencias nutricionales.
 - Separación de módulos frontend y configuración por entorno.
 - Migraciones SQL versionadas, pruebas automatizadas y observabilidad.
-- Mejora del flujo OAuth móvil y validación de instalación PWA.
+- Validación periódica de instalación PWA y compatibilidad entre navegadores.
 
 ---
 
