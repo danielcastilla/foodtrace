@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><title>Autorizar acceso · FoodTrace</title><link rel="icon" href="/icon.svg"><style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f1;color:#19392e;font:16px/1.5 system-ui,sans-serif}main{max-width:480px;margin:8vh auto;padding:16px}section{background:white;border:1px solid #dce7df;border-radius:22px;padding:24px}h1{font-size:25px;margin:0 0 16px}h2{font-size:20px}p{overflow-wrap:anywhere}button,a{font:inherit}button{width:100%;padding:14px;margin-top:10px;border:1px solid #cbd9cf;border-radius:12px;background:white;color:#19392e;cursor:pointer}button.primary{background:#176647;color:white}button:disabled{opacity:.55;cursor:default}button:focus-visible,a:focus-visible{outline:3px solid #83bc9e}small{color:#60766c}li{margin:8px 0}[hidden]{display:none!important}#error{color:#a33c36}a{color:#176647}
+</style></head><body><main><section><h1>🌿 FoodTrace</h1><h2>Autorizar acceso a tu diario</h2><p id="status" role="status">Comprobando solicitud…</p><p id="error" role="alert"></p><button id="login" hidden>Continuar con Google</button><div id="consent" hidden><p>La aplicación <strong id="client"></strong> solicita acceso a tu cuenta.</p><p>Cuenta: <strong id="account"></strong></p><p>Destino autorizado: <small id="destination"></small></p><p>Permisos solicitados:</p><ul id="scopes"></ul><p>Al autorizar, la aplicación externa podrá acceder a los datos que permitan sus credenciales y las políticas de FoodTrace, incluido el diario nutricional. No compartas acceso con aplicaciones desconocidas.</p><button id="approve" class="primary">Autorizar acceso</button><button id="deny">Rechazar acceso</button></div><p><a href="/">Volver a FoodTrace</a></p></section></main>
+<script type="module">
+import {createClient} from 'https://esm.sh/@supabase/supabase-js@2.86.0';
+const db=createClient("https://ufylyqffrncvmobcqcsh.supabase.co","sb_publishable_rx_52tpo6tI2Y7vRetGxoA_4sHwsahj",{auth:{flowType:'pkce'}});
+const $=id=>document.getElementById(id);
+const id=new URL(location.href).searchParams.get('authorization_id');
+function fail(message){$('status').textContent='';$('error').textContent=message;}
+function redirect(value){const u=new URL(value);if(u.protocol!=='https:'&&!(u.protocol==='http:'&&['localhost','127.0.0.1'].includes(u.hostname)))throw Error('Destino no seguro');location.replace(u.href);}
+async function init(){
+ if(!id){fail('No hay una solicitud de autorización. Inicia la conexión desde ChatGPT.');return;}
+ const {data:{user},error}=await db.auth.getUser();
+ if(!user){$('status').textContent='Inicia sesión para revisar la solicitud.';$('login').hidden=false;return;}
+ const result=await db.auth.oauth.getAuthorizationDetails(id);
+ if(result.error||!result.data)throw Error('La solicitud no es válida o ha caducado.');
+ const d=result.data;
+ if(!('authorization_id' in d)){redirect(d.redirect_url);return;}
+ $('client').textContent=d.client?.name||'Cliente OAuth sin nombre';
+ $('account').textContent=user.email||'Usuario autenticado';
+ $('destination').textContent=d.redirect_uri||'';
+ for(const s of (d.scope||'').split(/\s+/).filter(Boolean)){const li=document.createElement('li');li.textContent=({openid:'Identidad de usuario (openid)',email:'Correo electrónico (email)',profile:'Perfil (profile)',offline_access:'Acceso renovable (offline_access)'})[s]||s;$('scopes').append(li);}
+ $('status').textContent='';$('consent').hidden=false;
+}
+$('login').onclick=async()=>{ $('login').disabled=true;try{const target=new URL('/oauth/consent',location.origin);target.searchParams.set('authorization_id',id);const {error}=await db.auth.signInWithOAuth({provider:'google',options:{redirectTo:target.href}});if(error)throw error;}catch{fail('No se pudo iniciar sesión. Inténtalo de nuevo.');$('login').disabled=false;}};
+async function decide(approve){$('approve').disabled=$('deny').disabled=true;$('error').textContent='';try{const result=approve?await db.auth.oauth.approveAuthorization(id):await db.auth.oauth.denyAuthorization(id);if(result.error||!result.data?.redirect_url)throw Error();redirect(result.data.redirect_url);}catch{fail('No se pudo completar la solicitud. Inténtalo de nuevo.');$('approve').disabled=$('deny').disabled=false;}}
+$('approve').onclick=()=>decide(true);$('deny').onclick=()=>decide(false);
+init().catch(()=>fail('No se pudo recuperar la solicitud. Reinicia la conexión desde ChatGPT.'));
+</script></body></html>
